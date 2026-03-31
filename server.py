@@ -16,7 +16,7 @@ warnings.filterwarnings("ignore", category=RuntimeWarning)
 from backend.transformer_model import MusicTransformer
 from backend.midi_io import MidiCodec
 from backend.prompt_semantics import normalize_prompt
-from backend.music_rules import get_allowed_midi_notes, GENRE_RULES
+from backend.music_rules import GENRE_RULES
 from backend.mix_master import postprocess
 from backend import self_learning
 
@@ -24,11 +24,11 @@ MODEL_DIR = "backend/checkpoints"
 SOUNDFONT_PATH = "backend/studio.sf2"
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
-app = FastAPI(title="AI Music Studio ")
+app = FastAPI(title="AI Music Studio")
 app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], allow_headers=["*"])
 
 codec = MidiCodec()
-base_vocab = 389
+base_vocab = 518
 bpe_merges = {}
 vocab_size = base_vocab
 
@@ -60,8 +60,8 @@ if [f for f in os.listdir(MODEL_DIR) if f.endswith(".ckpt")]:
 
 
 class GenRequest(BaseModel):
-    checkpoint: str;
-    prompt: str;
+    checkpoint: str
+    prompt: str
     duration_sec: int
 
 
@@ -89,32 +89,33 @@ def generate_music(req: GenRequest):
 
     tags = normalize_prompt(req.prompt)
     genre = tags.genre.capitalize()
-    tempo = GENRE_RULES.get(genre, GENRE_RULES["Pop"])["tempo_range"][0] + tags.tempo_bias
-    allowed_notes = get_allowed_midi_notes(genre)
 
-    # Akıllı BPE Maskeleme
-    note_mask = torch.ones(vocab_size, dtype=torch.bool, device=DEVICE)
-    for i in range(vocab_size):
-        base_tokens = get_base_notes_from_bpe(i)
-        is_safe = True
-        for bt in base_tokens:
-            if codec.START_NOTE_ON <= bt < codec.START_NOTE_ON + 128:
-                actual_note = bt - codec.START_NOTE_ON
-                if actual_note not in allowed_notes:
-                    is_safe = False
-                    break
-        if is_safe:
-            note_mask[i] = False
+    # Tür için tempo belirliyoruz
+    genre_data = GENRE_RULES.get(genre, GENRE_RULES["Pop"])
+    tempo = genre_data["tempo_range"][0] + tags.tempo_bias
 
-    x = torch.tensor([[codec.START_NOTE_ON + 60]], dtype=torch.long).to(DEVICE)
-    generated = []
+    # 1. Tohumlama (Seeding) - Yapay zekaya "Hangi türe" gireceğini fısıldıyoruz
+    lead_inst = genre_data["instruments"]["lead"]["program"]
+    bass_inst = genre_data["instruments"]["bass"]["program"]
+
+    # 2. Şarkı bu enstrümanlar ve "Zamanı başlat" tokeni ile başlıyor
+    seed_tokens = [
+        codec.START_PROGRAM + lead_inst,
+        codec.START_PROGRAM + bass_inst,
+        codec.DRUM_TRACK,
+        codec.START_TIME
+    ]
+
+    x = torch.tensor([seed_tokens], dtype=torch.long).to(DEVICE)
+    generated = list(seed_tokens)  # Çıktıya başlangıç tokenlerini de ekliyoruz
     gen_len = req.duration_sec * 30
 
     with torch.no_grad():
         for i in range(gen_len):
             logits, _ = model(x[:, -1024:])
+
+            # Sıcaklık (Temperature): 0.85
             next_logits = logits[0, -1, :] / 0.85
-            next_logits[note_mask] = -float('Inf')
 
             probs = F.softmax(next_logits, dim=-1)
             token = torch.multinomial(probs, 1).item()
@@ -123,14 +124,20 @@ def generate_music(req: GenRequest):
             generated.append(token)
             x = torch.cat([x, torch.tensor([[token]], device=DEVICE)], dim=1)
 
-    # Üretilen sıkıştırılmış müziği MidiCodec için açıyoruz!
+    # Çok Kanallı (Multi-Track) Olarak Çözümle
     final_raw_tokens = decode_bpe_sequence(generated)
 
     fid = int(time.time())
+
+    # Çıktı klasörünün var olduğundan emin olalım
+    os.makedirs("public/tracks", exist_ok=True)
+
     midi_path = f"public/tracks/t_{fid}.mid"
     wav_path = f"public/tracks/res_{fid}.wav"
 
+    # midi_io.py bu tokenleri alıp kendi içinde Davul, Bas ve Melodi olarak kanallara ayıracak
     codec.tokens_to_midi(final_raw_tokens, midi_path, genre=genre, tempo=tempo)
+
     subprocess.run(["fluidsynth", "-ni", "-F", wav_path, "-r", "44100", SOUNDFONT_PATH, midi_path], check=True,
                    stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 

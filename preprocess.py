@@ -10,7 +10,7 @@ from backend.midi_io import MidiCodec
 MIDI_DIR = "model_dataset/midi"
 OUTPUT_BIN = "backend/checkpoints/dataset.bin"
 OUTPUT_BPE = "backend/checkpoints/bpe_merges.json"
-BASE_VOCAB = 389
+BASE_VOCAB = 518
 NUM_MERGES = 200  # Sözlüğü ne kadar büyüteceğimiz (389 + 200 = 589 kelime olacak)
 
 

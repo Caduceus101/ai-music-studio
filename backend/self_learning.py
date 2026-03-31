@@ -33,7 +33,7 @@ def run(dataset_dir: str, epochs: int, batch_size: int, device: str):
 
     try:
         # BPE Sözlük Boyutu Tespiti
-        base_vocab = 389
+        base_vocab = 518
         vocab_size = base_vocab
         bpe_path = ckpt_dir / "bpe_merges.json"
         if bpe_path.exists():
