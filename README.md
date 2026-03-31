@@ -23,8 +23,4 @@
 * **Gerekli Dosyalar:** * Veri seti için `model_dataset/midi/` klasörüne MIDI dosyaları eklenmelidir.
   * Kök dizinde (veya backend içinde) `studio.sf2` dosyası bulunmalıdır.
 
-**Sanal Ortam Kurulumu:**
-```bash
-python -m venv .venv
-source .venv/bin/activate
-pip install -r requirements.txt
+
