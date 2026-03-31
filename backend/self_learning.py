@@ -1,5 +1,5 @@
 # backend/self_learning.py
-import sys, os, json, time, traceback
+import sys, os, json, time, traceback, gc
 from pathlib import Path
 import torch
 import torch.nn as nn
@@ -73,12 +73,22 @@ def run(dataset_dir: str, epochs: int, batch_size: int, device: str):
                 opt.step()
                 opt.zero_grad()
 
-                if device == "mps": torch.mps.empty_cache()
+
+                # Kayıt işlemi için loss değerini silmeden önce güvenli bir değişkene kopyalıyoruz
+                loss_val = loss.item()
+
+                # İşimiz biten dev matrisleri bellekten zorla siliyoruz
+                del x, y, logits, loss
+                gc.collect()  # Python'un çöp toplayıcısını zorla çalıştır
+
+                if device == "mps":
+                    torch.mps.empty_cache()  # Şimdi MPS belleği gerçekten boşaltabilir
+                # ------------------------------------------
 
                 # UI Güncelleme (Her 5 adımda bir)
                 if i % 5 == 0:
                     with open(ckpt_dir / "progress.json", "w") as f:
-                        json.dump({"pct": (i / len(loader)) * 100, "step": step, "loss": loss.item(), "epoch": ep + 1},
+                        json.dump({"pct": (i / len(loader)) * 100, "step": step, "loss": loss_val, "epoch": ep + 1},
                                   f)
 
                 #  150 ADIMDA BİR OTO-KAYIT
