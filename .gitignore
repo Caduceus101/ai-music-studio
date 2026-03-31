@@ -1,0 +1,15 @@
+.venv/
+env/
+venv/
+.idea/
+.vscode/
+.DS_Store
+__pycache__/
+*.py[cod]
+backend/studio.sf2
+backend/checkpoints/
+model_dataset/midi/
+backend/outputs/
+public/tracks/
+test_outputs/
+*.log

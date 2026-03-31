@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Music Studio - SF2 Edition</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app-container">
+    <aside class="sidebar">
+        <header>
+            <div class="brand"><h1>🎹 AI STUDIO</h1></div>
+            <div id="health" class="badge ok">SF2 ENGINE</div>
+        </header>
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('studio')">STUDIO (ÜRET)</button>
+            <button class="tab-btn" onclick="switchTab('lab')">LAB (EĞİT)</button>
+        </div>
+
+        <div class="scroll-area">
+            <div id="tab-studio" class="tab-content active">
+                <div class="control-group">
+                    <h3>Model Seçimi (Checkpoint)</h3>
+                    <select id="checkpointSelector" class="full-width-input"></select>
+                </div>
+
+                <div class="control-group">
+                    <h3>Hızlı Başlangıç</h3>
+                    <div class="genre-chips">
+                        <button onclick="setPreset('Rock')">Rock</button>
+                        <button onclick="setPreset('Electronic')">Electronic</button>
+                        <button onclick="setPreset('Pop')">Pop</button>
+                    </div>
+                </div>
+
+                <div class="input-wrap">
+                    <label>Müzik Promptu</label>
+                    <textarea id="prompt" rows="4" placeholder="Örn: Fast aggressive rock with heavy guitar..."></textarea>
+                </div>
+
+                <div class="slider-wrap">
+                    <label>Süre: <span id="durVal">30s</span></label>
+                    <input type="range" id="duration" min="10" max="60" value="30" oninput="document.getElementById('durVal').innerText=this.value+'s'">
+                </div>
+
+                <button class="btn-primary" id="genBtn" onclick="startGeneration()">⚡ BESTELE</button>
+            </div>
+
+            <div id="tab-lab" class="tab-content">
+                <div class="input-wrap">
+                    <label>MIDI Klasör Yolu (Tüm alt klasörler taranır)</label>
+                    <input type="text" id="trainPath" value="model_dataset/midi">
+                </div>
+                <div class="grid-2">
+                    <div class="input-wrap">
+                        <label>Epochs</label>
+                        <input type="number" id="trainEpochs" value="20">
+                    </div>
+                    <div class="input-wrap">
+                        <label>Batch Size</label>
+                        <input type="number" id="trainBatch" value="6">
+                    </div>
+                </div>
+                <button class="btn-primary" id="trainBtn" onclick="startTraining()" style="margin-top:10px;">🚀 EĞİTİMİ BAŞLAT</button>
+
+                <div class="control-group" style="margin-top:20px;">
+                    <h3>Canlı İstatistikler</h3>
+
+                    <div style="background:#1a1a1a; padding:8px; border-radius:5px; margin-bottom:10px; border:1px solid #333; font-size:12px; color:#aaa; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                         İşleniyor: <span id="currentFileDisplay" style="color:#fff; font-weight:bold;">Bekleniyor...</span>
+                    </div>
+
+                    <div class="progress-bar"><div class="fill" id="trainBar"></div></div>
+
+                    <div style="display:flex; gap:5px; text-align:center; margin-top:10px;">
+                        <div style="flex:1; background:#252525; padding:8px; border-radius:5px;">
+                            <div style="font-size:10px; color:#888;">LOSS</div>
+                            <div id="dispLoss" style="font-size:16px; color:var(--accent); font-weight:bold;">--</div>
+                        </div>
+                        <div style="flex:1; background:#252525; padding:8px; border-radius:5px;">
+                            <div style="font-size:10px; color:#888;">EPOCH</div>
+                            <div id="dispEpoch" style="font-size:16px; color:#fff; font-weight:bold;">--</div>
+                        </div>
+                        <div style="flex:1; background:#252525; padding:8px; border-radius:5px;">
+                            <div style="font-size:10px; color:#888;">ADIM</div>
+                            <div id="dispStep" style="font-size:16px; color:#fff; font-weight:bold;">--</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+        <header class="main-header">
+            <h2>🎵 Stüdyo Çıktıları</h2>
+            <button class="btn-small" onclick="document.getElementById('resultsGrid').innerHTML=''">Temizle</button>
+        </header>
+        <div class="results-grid" id="resultsGrid"></div>
+    </main>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
